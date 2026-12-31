@@ -336,7 +336,7 @@ class DaddyLiveProvider : MainAPI() {
         return body.contains("#EXTM3U")
     }
 
-    private fun emit(
+    private suspend fun emit(
         callback: (ExtractorLink) -> Unit,
         label: String,
         url: String,
