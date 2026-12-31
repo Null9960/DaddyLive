@@ -8,7 +8,9 @@ import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.json.JSONObject
 import org.jsoup.Jsoup
+import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URL
 import java.net.URLEncoder
 
 /**
@@ -213,6 +215,7 @@ class DaddyLiveProvider : MainAPI() {
         val host = hostOf(target)
         return when {
             host.contains("chaosdie") -> resolveChaosdie(callback, target, watchUrl, label)
+            host.contains("ehgembxe") || host.contains("prodigyliquise") -> resolveJw(callback, target, label)
             target.contains("premiumtv/daddy.php") || host.contains("dembed") -> resolveDembed(callback, target, label)
             host.contains("wideiptv") || host.contains("ksohls") || target.contains("daddyhd.php") ->
                 resolveWideFamily(callback, target, label, 0)
@@ -240,6 +243,67 @@ class DaddyLiveProvider : MainAPI() {
             mapOf("User-Agent" to ua, "Referer" to "$origin/", "Origin" to origin)
         )
         return true
+    }
+
+    private class Raw(val code: Int, val body: ByteArray, val finalUrl: String) {
+        val text: String get() = String(body, Charsets.UTF_8)
+    }
+
+    /** Plain HttpURLConnection GET (follows redirects, returns final URL + bytes). */
+    private fun httpRaw(url: String, referer: String? = null, origin: String? = null, timeoutMs: Int = 15000): Raw? {
+        return runCatching {
+            val con = URL(url).openConnection() as HttpURLConnection
+            con.instanceFollowRedirects = true
+            con.connectTimeout = timeoutMs
+            con.readTimeout = timeoutMs
+            con.setRequestProperty("User-Agent", ua)
+            con.setRequestProperty("Accept", "*/*")
+            if (!referer.isNullOrBlank()) con.setRequestProperty("Referer", referer)
+            if (!origin.isNullOrBlank()) con.setRequestProperty("Origin", origin)
+            val code = con.responseCode
+            val stream = if (code in 200..299) con.inputStream else con.errorStream
+            val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
+            val finalUrl = con.url?.toString().orEmpty()
+            con.disconnect()
+            Raw(code, bytes, finalUrl)
+        }.getOrNull()
+    }
+
+    /**
+     * JW wrapper (player 4 family): the embed page (after ehgembxe.cfd's 301 to
+     * prodigyliquise.ddns.net) carries <meta name="tk">, the ticket endpoint returns a 1+N byte
+     * blob and the HLS URL is XOR-encoded in it: url[i-1] = blob[i] ^ tk[(i-1)%len] ^ (blob[0]+i-1).
+     */
+    private suspend fun resolveJw(callback: (ExtractorLink) -> Unit, pageUrl: String, label: String): Boolean {
+        val page = httpRaw(pageUrl, referer = "https://dlstreams.pk/") ?: return false
+        if (page.code != 200) return false
+        val html = page.text
+        val tk = Regex("<meta\\s+name=[\"']tk[\"']\\s+content=[\"']([^\"']+)[\"']").find(html)?.groupValues?.get(1) ?: return false
+        val metas = Regex("<meta\\s+name=[\"']([^\"']+)[\"']\\s+content=[\"']([^\"']*)[\"']").findAll(html)
+            .associate { it.groupValues[1] to it.groupValues[2] }
+        val ticketBase = metas["tu"]?.takeIf { it.startsWith("http") } ?: "https://tims-001.servehttp.com"
+        val ticket = httpRaw("$ticketBase/p/$tk", referer = page.finalUrl) ?: return false
+        if (ticket.code != 200 || ticket.body.size < 2) return false
+        val url = decodeTicketXor(ticket.body, tk)
+        if (!url.startsWith("http")) return false
+        val origin = originOf(page.finalUrl).ifEmpty { originOf(pageUrl) }
+        val probe = httpRaw(url, referer = "$origin/", origin = origin) ?: return false
+        if (probe.code != 200 || !probe.text.contains("#EXTM3U")) return false
+        emit(
+            callback, "$label · JW", url, page.finalUrl,
+            mapOf("User-Agent" to ua, "Referer" to "$origin/", "Origin" to origin)
+        )
+        return true
+    }
+
+    private fun decodeTicketXor(blob: ByteArray, tk: String): String {
+        val first = blob[0].toInt() and 0xFF
+        val sb = StringBuilder(blob.size)
+        for (i in 1 until blob.size) {
+            val v = (blob[i].toInt() and 0xFF) xor (tk[(i - 1) % tk.length].code and 0xFF) xor ((first + i - 1) and 0xFF)
+            sb.append(v.toChar())
+        }
+        return sb.toString()
     }
 
     /** chaosdie / reportswop _econfig: base64 -> 4 quarters, drop the 4th char of each, permute [2,0,3,1], base64 -> JSON */
