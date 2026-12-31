@@ -1,0 +1,22 @@
+[
+    {
+        "url": "https://raw.githubusercontent.com/Null9960/DaddyLive/builds/DaddyLive.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "DaddyLive",
+        "internalName": "DaddyLive",
+        "authors": [
+            "Null9960"
+        ],
+        "description": "DaddyLive - live sports schedule and 24/7 channels with automatic mirror discovery",
+        "fileSize": 30002,
+        "repositoryUrl": "https://github.com/Null9960/DaddyLive",
+        "language": "en",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://dlstreams.pk/assets/logos/logo.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-458a9ced3253209126f2694f4eba418f42f88701635dca48502e24be7308b911"
+    }
+]

@@ -1,0 +1,9 @@
+{
+  "name": "DaddyLive",
+  "description": "DaddyLive - Live Sports Streaming & 24/7 Channels (mirror auto-discovery)",
+  "iconUrl": "https://raw.githubusercontent.com/Null9960/DaddyLive/refs/heads/main/icon.png",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/Null9960/DaddyLive/refs/heads/builds/plugins.json"
+  ]
+}
