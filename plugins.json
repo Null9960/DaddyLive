@@ -9,7 +9,7 @@
             "Null9960"
         ],
         "description": "DaddyLive - live sports schedule and 24/7 channels with automatic mirror discovery",
-        "fileSize": 30002,
+        "fileSize": 33525,
         "repositoryUrl": "https://github.com/Null9960/DaddyLive",
         "language": "en",
         "tvTypes": [
@@ -17,6 +17,6 @@
         ],
         "iconUrl": "https://dlstreams.pk/assets/logos/logo.png",
         "apiVersion": 1,
-        "fileHash": "sha256-458a9ced3253209126f2694f4eba418f42f88701635dca48502e24be7308b911"
+        "fileHash": "sha256-04a59685685a985979a49c75c61b48f3adf8187c2b964808628d5c7b01acfcbd"
     }
 ]
